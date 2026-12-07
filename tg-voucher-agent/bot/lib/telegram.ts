@@ -11,6 +11,14 @@ export type Outbound =
       replyMarkup?: InlineKeyboard;
     }
   | {
+      type: "prompt";
+      chatId: number;
+      text: string;
+      parseMode?: "HTML";
+      replyMarkup?: InlineKeyboard;
+      messageId?: number;
+    }
+  | {
       type: "document";
       chatId: number;
       filename: string;
@@ -45,6 +53,12 @@ function telegramDescription(data: unknown): string {
   return "";
 }
 
+function messageIdFrom(data: unknown): number | undefined {
+  if (!data || typeof data !== "object") return undefined;
+  const result = (data as { result?: { message_id?: unknown } }).result;
+  return result && typeof result.message_id === "number" ? result.message_id : undefined;
+}
+
 async function callJson(method: string, payload: Record<string, unknown>): Promise<unknown> {
   const res = await fetch(apiUrl(method), {
     method: "POST",
@@ -54,7 +68,10 @@ async function callJson(method: string, payload: Record<string, unknown>): Promi
   const data: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     const desc = telegramDescription(data);
-    if (method === "editMessageReplyMarkup" && desc.includes("message is not modified")) {
+    if (
+      (method === "editMessageReplyMarkup" || method === "editMessageText") &&
+      desc.includes("message is not modified")
+    ) {
       return data;
     }
     throw new Error(`Telegram ${method} failed (${res.status})`);
@@ -62,20 +79,30 @@ async function callJson(method: string, payload: Record<string, unknown>): Promi
   return data;
 }
 
-export async function deliver(actions: Outbound[]): Promise<{ sent: number; skipped: string | null }> {
+export async function deliver(
+  actions: Outbound[],
+): Promise<{ sent: number; skipped: string | null; promptMessageId?: number }> {
   if (!telegramTokenConfigured()) {
     return { sent: 0, skipped: "TELEGRAM_BOT_TOKEN is not set" };
   }
   let sent = 0;
+  let promptMessageId: number | undefined;
   for (const action of actions) {
-    if (action.type === "message") {
-      await callJson("sendMessage", {
+    if (action.type === "message" || action.type === "prompt") {
+      const payload: Record<string, unknown> = {
         chat_id: action.chatId,
         text: action.text,
         parse_mode: action.parseMode,
         disable_web_page_preview: true,
         reply_markup: action.replyMarkup,
-      });
+      };
+      if (action.type === "prompt" && action.messageId != null) {
+        payload.message_id = action.messageId;
+        await callJson("editMessageText", payload);
+      } else {
+        const data = await callJson("sendMessage", payload);
+        if (action.type === "prompt") promptMessageId = messageIdFrom(data);
+      }
       sent += 1;
     } else if (action.type === "document") {
       const form = new FormData();
@@ -104,5 +131,5 @@ export async function deliver(actions: Outbound[]): Promise<{ sent: number; skip
       sent += 1;
     }
   }
-  return { sent, skipped: null };
+  return { sent, skipped: null, promptMessageId };
 }

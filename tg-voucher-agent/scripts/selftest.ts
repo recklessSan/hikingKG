@@ -13,7 +13,7 @@ import {
   suggestedTotal,
   type Draft,
 } from "../bot/lib/voucher.js";
-import { handleCallback, handleMessage } from "../bot/lib/wizard.js";
+import { filledSummary, handleCallback, handleMessage } from "../bot/lib/wizard.js";
 
 function assert(cond: unknown, msg: string): void {
   if (!cond) throw new Error(msg);
@@ -68,36 +68,37 @@ async function main(): Promise<void> {
 
   const mem = createFileKv(join(dir, "wizard.json"));
   const start = await handleMessage(mem, 1, "/new");
-  assert(start[0] && start[0].type === "message" && start[0].text.includes("Tour program"), "starts at tour pick-list");
-  const afterTour = await handleCallback(mem, 1, "v:t:0", "cb1");
-  assert(afterTour.some((a) => a.type === "message" && "text" in a && a.text.includes("Customer")), "customer after tour");
+  assert(start[0] && start[0].type === "prompt" && start[0].text.includes("Tour program"), "starts at tour pick-list");
+  assert(start[0].type === "prompt" && start[0].messageId == null, "first prompt is a new message");
+  const afterTour = await handleCallback(mem, 1, "v:t:0", "cb1", 42);
+  const tourPrompt = afterTour.find((a) => a.type === "prompt");
+  assert(tourPrompt && tourPrompt.type === "prompt" && tourPrompt.messageId === 42, "edits same wizard message after tour");
+  assert(tourPrompt.type === "prompt" && tourPrompt.text.includes("Customer") && tourPrompt.text.includes("Hong Islands"), "heading + summary");
   const afterName = await handleMessage(mem, 1, "Anatolii");
-  assert(afterName[0] && afterName[0].type === "message" && afterName[0].text.includes("Hotel"), "hotel next");
+  assert(afterName[0] && afterName[0].type === "prompt" && afterName[0].messageId === 42, "typed name edits same message");
+  assert(afterName[0].type === "prompt" && afterName[0].text.includes("Hotel") && afterName[0].text.includes("Anatolii"));
   await handleMessage(mem, 1, "Green Haven Villas Krabi");
-  const afterDate = await handleCallback(mem, 1, "v:cd:2026-12-05", "cb2");
-  assert(
-    afterDate.some((a) => a.type === "message" && "text" in a && a.text.includes("Adult")),
-    "categories after calendar",
-  );
+  const afterDate = await handleCallback(mem, 1, "v:cd:2026-12-05", "cb2", 42);
+  const datePrompt = afterDate.find((a) => a.type === "prompt");
+  assert(datePrompt && datePrompt.type === "prompt" && datePrompt.messageId === 42 && datePrompt.text.includes("Who is travelling"));
   const toggled = await handleCallback(mem, 1, "v:k:child", "cb-toggle", 42);
-  assert(
-    toggled.some((a) => a.type === "editMarkup" && a.messageId === 42),
-    "category toggle edits the same keyboard",
-  );
-  assert(
-    toggled.every((a) => a.type !== "message"),
-    "category toggle does not send a new prompt",
-  );
+  const togglePrompt = toggled.find((a) => a.type === "prompt");
+  assert(togglePrompt && togglePrompt.type === "prompt" && togglePrompt.messageId === 42, "category toggle edits same message");
+  assert(toggled.every((a) => a.type !== "message"), "no extra chat message on toggle");
+  assert(togglePrompt.type === "prompt" && togglePrompt.text.includes("Child"));
   const toggledOff = await handleCallback(mem, 1, "v:k:child", "cb-toggle-off", 42);
-  assert(toggledOff.every((a) => a.type !== "message"), "second toggle still does not send a prompt");
-  await handleCallback(mem, 1, "v:k:ok", "cb3");
+  assert(toggledOff.every((a) => a.type !== "message"));
+  await handleCallback(mem, 1, "v:k:ok", "cb3", 42);
   const afterCount = await handleMessage(mem, 1, "1");
-  assert(afterCount.some((a) => a.type === "message" && "text" in a && a.text.toLowerCase().includes("price")), "typed count then price");
+  assert(afterCount[0] && afterCount[0].type === "prompt" && afterCount[0].messageId === 42 && afterCount[0].text.toLowerCase().includes("price"));
   await handleMessage(mem, 1, "1000");
-  const done = await handleCallback(mem, 1, "v:sug", "cb5");
+  const done = await handleCallback(mem, 1, "v:sug", "cb5", 42);
   const doc = done.find((a) => a.type === "document");
+  const donePrompt = done.find((a) => a.type === "prompt");
   assert(doc && doc.type === "document" && doc.filename.endsWith(".pdf"), "sends pdf with no preview");
-  assert(done.every((a) => a.type !== "message" || !("text" in a && a.text.includes("Send report"))), "no preview confirm");
+  assert(donePrompt && donePrompt.type === "prompt" && donePrompt.messageId === 42, "wizard message becomes done/menu");
+  assert(done.every((a) => a.type !== "message"));
+  assert(filledSummary({ tourName: "Hong Islands", touristName: "Anatolii" }).join(" ").includes("Hong Islands"));
   console.log("selftest ok");
 }
 

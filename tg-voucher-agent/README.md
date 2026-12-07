@@ -20,7 +20,7 @@ docker compose up --build -d
 curl -sS http://127.0.0.1:8080/health
 ```
 
-Then in Telegram: open the bot → `/start` → **New voucher** (or send `/new`). Pick the tour, date on the calendar, and Adult/Child/Infant counts and prices. The PDF is sent as soon as the last field is filled (no preview). Voucher No. is assigned automatically.
+Then in Telegram: open the bot → `/start` → **New voucher** (or send `/new`). The bot keeps **one wizard message**: it changes the heading for the current field and appends a running summary. Pick the tour, date on the calendar, and type Adult/Child/Infant counts and prices. The PDF is sent as soon as the last field is filled (no preview). Voucher No. is assigned automatically.
 
 Logs: `docker logs -f marlin-voucher-bot`  
 Stop: `docker compose down`

@@ -22,8 +22,8 @@ export default defineTool({
       actions: result.actions.map((action) =>
         action.type === "document"
           ? { type: "document", filename: action.filename }
-          : action.type === "message"
-            ? { type: "message", chatId: action.chatId, text: action.text.slice(0, 200) }
+          : action.type === "message" || action.type === "prompt"
+            ? { type: action.type, chatId: action.chatId, text: action.text.slice(0, 200) }
             : { type: action.type },
       ),
     };

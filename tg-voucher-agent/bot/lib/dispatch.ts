@@ -1,5 +1,5 @@
 import { deliver, type Outbound } from "./telegram.js";
-import { handleCallback, handleMessage, markSeen, type KvStore } from "./wizard.js";
+import { handleCallback, handleMessage, markSeen, rememberPromptMessage, type KvStore } from "./wizard.js";
 
 type TelegramChat = { id?: number };
 type TelegramUser = { id?: number };
@@ -40,21 +40,25 @@ export async function dispatchTelegramUpdate(
   }
 
   let actions: Outbound[] = [];
+  let chatId: number | undefined;
   if (update.callback_query) {
     const q = update.callback_query;
-    const chatId = q.message?.chat?.id ?? q.from?.id;
+    chatId = q.message?.chat?.id ?? q.from?.id;
     if (typeof chatId === "number" && typeof q.id === "string") {
       const messageId = typeof q.message?.message_id === "number" ? q.message.message_id : undefined;
       actions = await handleCallback(kv, chatId, q.data ?? "", q.id, messageId);
     }
   } else if (update.message) {
-    const chatId = update.message.chat?.id;
+    chatId = update.message.chat?.id;
     if (typeof chatId === "number") {
       actions = await handleMessage(kv, chatId, update.message.text ?? "");
     }
   }
 
   const delivery = await deliver(actions);
+  if (typeof chatId === "number" && delivery.promptMessageId != null) {
+    await rememberPromptMessage(kv, chatId, delivery.promptMessageId);
+  }
   return {
     handled: true,
     duplicate: false,

@@ -1,39 +1,69 @@
-// handlers/message.js — runs on each `message` update.
-// Filename = Telegram update type. Default export receives the Message payload.
-
-import { db } from 'sdk';
-import { sql } from 'sdk/db';
-import { counters } from '../schema.js';
+import {
+  sendMenu,
+  startWizard,
+  cancelWizard,
+  handleAnswer,
+  helpText,
+  promptStep,
+  sendPreview,
+} from '../lib/flow.js';
 import { reply } from '../lib/reply.js';
+import { loadSession } from '../lib/session.js';
+import { stepById } from '../lib/voucher.js';
 
-function isStartCommand(text) {
-  if (typeof text !== 'string') return false;
-  return text === '/start' || text.startsWith('/start@') || text.startsWith('/start ');
+function commandName(text) {
+  if (typeof text !== 'string' || !text.startsWith('/')) return null;
+  const token = text.split(/\s+/)[0];
+  return token.split('@')[0].toLowerCase();
 }
 
 export default async function (message) {
   const chatId = message.chat.id;
   const text = message.text ?? '';
+  const cmd = commandName(text);
 
-  const [row] = await db.insert(counters)
-    .values({ chatId, seen: 1 })
-    .onConflictDoUpdate({
-      target: counters.chatId,
-      set: { seen: sql`${counters.seen} + 1` },
-    })
-    .returning()
-    .run();
-
-  if (isStartCommand(text)) {
-    await reply(
-      chatId,
-      `Hello! Send any text and I will echo it.\nI've seen ${row.seen} message(s) from you.`,
-    );
+  if (cmd === '/start') {
+    const session = await loadSession(chatId);
+    if (session?.step === 'preview') {
+      await sendPreview(chatId, session.draft ?? {});
+      return;
+    }
+    if (session && stepById(session.step)) {
+      await reply(
+        chatId,
+        'A voucher is already in progress. Send the next field, /cancel, or /new to restart.',
+      );
+      await promptStep(chatId, session.step, session.draft ?? {});
+      return;
+    }
+    await sendMenu(chatId);
     return;
   }
 
-  await reply(
-    chatId,
-    `You said: ${message.text ?? '(no text)'}\n(seen ${row.seen} message(s))`,
-  );
+  if (cmd === '/help') {
+    await reply(chatId, helpText());
+    return;
+  }
+
+  if (cmd === '/new') {
+    await startWizard(chatId);
+    return;
+  }
+
+  if (cmd === '/cancel') {
+    await cancelWizard(chatId);
+    return;
+  }
+
+  if (cmd) {
+    await reply(chatId, 'Unknown command. Use /new, /cancel, or /help.');
+    return;
+  }
+
+  if (!text) {
+    await reply(chatId, 'Please send text for this field, or /cancel.');
+    return;
+  }
+
+  await handleAnswer(chatId, text);
 }

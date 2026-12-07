@@ -7,10 +7,11 @@ and true. For the full SDK reference (db, Bot API, fetch), see
 
 ## What this project is
 
-A **Telegram Mini App bot** running on Telegram's serverless platform. You write
-JavaScript modules (database schema, shared library code, update handlers); the
-platform runs them in a V8 isolate. The `tgcloud` CLI syncs this local project
-with the bot's cloud environment — think `wrangler`/`vercel` + `drizzle-kit`.
+A **Marlin Krabi tour-voucher bot** on Telegram Serverless. Staff enter voucher
+fields in a chat wizard; the bot replies with a formatted report matching the
+Google Doc template (Telegram HTML + an HTML file). It does not write to Google
+Docs. You write JavaScript modules (schema, lib, handlers); the platform runs
+them in a V8 isolate. The `tgcloud` CLI syncs this folder with the cloud.
 
 There is no server to run locally and no `node_modules` to import from at runtime:
 the only things available inside a module are the platform SDK and other modules

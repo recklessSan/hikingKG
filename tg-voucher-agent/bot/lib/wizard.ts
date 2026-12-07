@@ -105,13 +105,6 @@ function categoryKeyboard(draft: Draft): InlineKeyboard {
   return buttons([row, [{ text: "Done", callback_data: "v:k:ok" }], ...cancelRow()]);
 }
 
-function countKeyboard(allowZero: boolean): InlineKeyboard {
-  const nums = allowZero ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8];
-  const row1 = nums.slice(0, 5).map((n) => ({ text: String(n), callback_data: `v:n:${n}` }));
-  const row2 = nums.slice(5).map((n) => ({ text: String(n), callback_data: `v:n:${n}` }));
-  return buttons([row1, row2, ...cancelRow()]);
-}
-
 function promptOutbound(chatId: number, stepId: string, draft: Draft): Outbound | null {
   if (stepId === "tourName") {
     return {
@@ -144,11 +137,12 @@ function promptOutbound(chatId: number, stepId: string, draft: Draft): Outbound 
   const countId = parsePaxCountStep(stepId);
   if (countId) {
     const meta = paxMeta(countId);
+    const hint = countId === "adult" ? "Type a whole number, e.g. 1 or 2." : "Type a whole number, e.g. 1 or 2 (0 to skip).";
     return {
       type: "message",
       chatId,
-      text: `${meta.plural} — how many? (or type a number)`,
-      replyMarkup: countKeyboard(countId !== "adult"),
+      text: `${meta.plural} — how many?\n${hint}`,
+      replyMarkup: buttons(cancelRow()),
     };
   }
   const priceId = parsePaxPriceStep(stepId);
@@ -302,7 +296,7 @@ function helpText(): string {
     START_TEXT,
     "",
     "Tour program is a button list. Date is a calendar. Voucher No. is assigned automatically.",
-    "Passenger lines on the form: Adult, Child, Infant — counts and prices only for the categories you select.",
+    "Passenger lines on the form: Adult, Child, Infant — tap checkmarks in place, then type each count and price.",
     `Fixed on the form: ${COMPANY.legalName}, Confirm by ${COMPANY.confirmBy}, Contact No.${COMPANY.contactNo}, agency ${COMPANY.agencyName}.`,
     `Template: ${TEMPLATE_DOC}`,
   ].join("\n");
@@ -339,13 +333,25 @@ export async function handleMessage(kv: KvStore, chatId: number, text: string): 
   return handleAnswer(kv, chatId, text);
 }
 
+function ackCallback(callbackQueryId: string, text?: string): Outbound {
+  return text
+    ? { type: "answerCallback", callbackQueryId, text }
+    : { type: "answerCallback", callbackQueryId };
+}
+
+function editMarkup(chatId: number, messageId: number | undefined, replyMarkup: InlineKeyboard): Outbound[] {
+  if (messageId == null) return [];
+  return [{ type: "editMarkup", chatId, messageId, replyMarkup }];
+}
+
 export async function handleCallback(
   kv: KvStore,
   chatId: number,
   data: string,
   callbackQueryId: string,
+  messageId?: number,
 ): Promise<Outbound[]> {
-  const ack: Outbound = { type: "answerCallback", callbackQueryId };
+  const ack = ackCallback(callbackQueryId);
   if (data === "v:noop") return [ack];
   if (data === "v:new") return [ack, ...(await startWizard(kv, chatId))];
   if (data === "v:cancel") return [ack, ...(await cancelWizard(kv, chatId))];
@@ -376,7 +382,7 @@ export async function handleCallback(
     if (!parsed) return [ack];
     const draft = { ...session.draft, calMonth: monthKey(parsed.year, parsed.month) };
     await saveSession(kv, chatId, "serviceDate", draft);
-    return [ack, promptOutbound(chatId, "serviceDate", draft)!];
+    return [ack, ...editMarkup(chatId, messageId, calendarKeyboard(parsed.year, parsed.month))];
   }
 
   if (data.startsWith("v:cd:")) {
@@ -397,7 +403,7 @@ export async function handleCallback(
     const which = data.slice(4);
     if (which === "ok") {
       if (selectedCategories(session.draft).length === 0) {
-        return [ack, { type: "message", chatId, text: "Pick at least one category." }, promptOutbound(chatId, "categories", session.draft)!];
+        return [ackCallback(callbackQueryId, "Pick at least one of Adult, Child, or Infant.")];
       }
       const next = nextStepId("categories", session.draft);
       if (!next) return [ack, ...(await finishVoucher(kv, chatId, session.draft))];
@@ -407,16 +413,9 @@ export async function handleCallback(
     if (which === "adult" || which === "child" || which === "infant") {
       const draft = { ...session.draft, categories: toggleCategory(session.draft, which) };
       await saveSession(kv, chatId, "categories", draft);
-      return [ack, promptOutbound(chatId, "categories", draft)!];
+      return [ack, ...editMarkup(chatId, messageId, categoryKeyboard(draft))];
     }
     return [ack];
-  }
-
-  if (data.startsWith("v:n:")) {
-    if (!session || !parsePaxCountStep(session.step)) {
-      return [ack, { type: "message", chatId, text: "Count is not the current step." }];
-    }
-    return [ack, ...(await applyValue(kv, chatId, session, Number(data.slice(4))))];
   }
 
   return [ack];

@@ -3,7 +3,7 @@ import { handleCallback, handleMessage, markSeen, type KvStore } from "./wizard.
 
 type TelegramChat = { id?: number };
 type TelegramUser = { id?: number };
-type TelegramMessage = { chat?: TelegramChat; text?: string };
+type TelegramMessage = { message_id?: number; chat?: TelegramChat; text?: string };
 type TelegramCallback = {
   id?: string;
   data?: string;
@@ -44,7 +44,8 @@ export async function dispatchTelegramUpdate(
     const q = update.callback_query;
     const chatId = q.message?.chat?.id ?? q.from?.id;
     if (typeof chatId === "number" && typeof q.id === "string") {
-      actions = await handleCallback(kv, chatId, q.data ?? "", q.id);
+      const messageId = typeof q.message?.message_id === "number" ? q.message.message_id : undefined;
+      actions = await handleCallback(kv, chatId, q.data ?? "", q.id, messageId);
     }
   } else if (update.message) {
     const chatId = update.message.chat?.id;

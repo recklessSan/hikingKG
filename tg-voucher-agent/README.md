@@ -74,7 +74,7 @@ Then open the bot in Telegram, tap **New voucher**.
 2. Customer
 3. Hotel
 4. Date service (calendar)
-5. Passenger categories on the Google Doc: Adult, Child, Infant — toggle which apply, then count and price for each
+5. Passenger categories on the Google Doc: Adult, Child, Infant — toggle checkmarks on the same keyboard, then type each count and price
 6. Total (THB; button offers the sum)
 
 Voucher No. is `{yy}/{n}` from a SQLite counter (`/data/vouchers.sqlite`). After Total the bot sends a PDF that follows the template (Arial/Times, maroon `#642b62`, Marlin logo) — no preview step.

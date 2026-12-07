@@ -79,8 +79,20 @@ async function main(): Promise<void> {
     afterDate.some((a) => a.type === "message" && "text" in a && a.text.includes("Adult")),
     "categories after calendar",
   );
+  const toggled = await handleCallback(mem, 1, "v:k:child", "cb-toggle", 42);
+  assert(
+    toggled.some((a) => a.type === "editMarkup" && a.messageId === 42),
+    "category toggle edits the same keyboard",
+  );
+  assert(
+    toggled.every((a) => a.type !== "message"),
+    "category toggle does not send a new prompt",
+  );
+  const toggledOff = await handleCallback(mem, 1, "v:k:child", "cb-toggle-off", 42);
+  assert(toggledOff.every((a) => a.type !== "message"), "second toggle still does not send a prompt");
   await handleCallback(mem, 1, "v:k:ok", "cb3");
-  await handleCallback(mem, 1, "v:n:1", "cb4");
+  const afterCount = await handleMessage(mem, 1, "1");
+  assert(afterCount.some((a) => a.type === "message" && "text" in a && a.text.toLowerCase().includes("price")), "typed count then price");
   await handleMessage(mem, 1, "1000");
   const done = await handleCallback(mem, 1, "v:sug", "cb5");
   const doc = done.find((a) => a.type === "document");

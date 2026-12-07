@@ -1,0 +1,18 @@
+services:
+  bot:
+    container_name: marlin-voucher-bot
+    build: .
+    env_file:
+      - .env
+    environment:
+      MODE: poll
+      PORT: "8080"
+      STATE_PATH: /data/kv.json
+    ports:
+      - "8080:8080"
+    volumes:
+      - voucher-data:/data
+    restart: unless-stopped
+
+volumes:
+  voucher-data:

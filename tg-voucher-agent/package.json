@@ -5,7 +5,8 @@
   "description": "agent project: tg-voucher-agent",
   "scripts": {
     "check": "tsc --noEmit",
-    "dev": "agent-sdk dev"
+    "dev": "agent-sdk dev",
+    "poll": "tsx scripts/telegram-poller.ts"
   },
   "dependencies": {
     "@grok/agent-sdk": "^0.7.7",
@@ -13,6 +14,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.14.0",
+    "tsx": "^4.21.0",
     "typescript": "6.0.3"
   }
 }

@@ -1,12 +1,45 @@
 # Marlin Krabi tour voucher agent
 
-Cursor-hosted Agent SDK wrapper for the same Tour Voucher wizard as `../tg-serverless-bot/`. Use this while Telegram Serverless is early access.
+Same Tour Voucher wizard as `../tg-serverless-bot/`. **Run it now with Docker** on your machine (polling). Cursor-hosted Agent SDK and Telegram Serverless are optional later.
 
 Template: https://docs.google.com/document/d/1t3yadVEKut9uLg2qA0peua0D94dz6nDopzGOY74VQCs/edit
 
-Telegram POSTs Bot API updates to the custom channel. The wizard replies over `api.telegram.org`. Sessions live in `ctx.host.kv`. No Bot API token belongs in git.
+No Bot API token belongs in git.
 
-## Secrets (fill in Cursor, not chat)
+## Run now (Docker on your laptop)
+
+Container name: **`marlin-voucher-bot`**. It long-polls Telegram (`getUpdates`) and publishes health on port **8080**. Put the BotFather API token in a local `.env` — do not paste it in chat.
+
+On a Mac with Docker Desktop (compose v2):
+
+```bash
+cd tg-voucher-agent
+cp .env.example .env
+# edit .env: set TELEGRAM_BOT_TOKEN (BotFather /newbot or /token)
+docker compose up --build -d
+curl -sS http://127.0.0.1:8080/health
+```
+
+Then in Telegram: open the bot → `/start` → **New voucher** (or send `/new`). Fill Voucher No., Tour Program, Customer, Hotel, Date, Adults, Price, Total.
+
+Logs: `docker logs -f marlin-voucher-bot`  
+Stop: `docker compose down`
+
+The poller calls `deleteWebhook` so a leftover Serverless/hosted webhook does not steal updates.
+
+Without `TELEGRAM_BOT_TOKEN` the container still stays up (`/health` reports `token=missing`) and does not poll. Recreate after filling `.env`.
+
+Without Docker, same process:
+
+```bash
+cd tg-voucher-agent
+cp .env.example .env   # set TELEGRAM_BOT_TOKEN
+npm install
+set -a && . ./.env && set +a
+STATE_PATH=./data/kv.json PORT=8080 npm run poll
+```
+
+## Secrets (Cursor hosting, optional)
 
 The agent reads:
 
@@ -17,7 +50,7 @@ The agent reads:
 
 Add both in Cursor (app secrets / Deployed Agents). Do not paste them into chat or the repo.
 
-## After deploy: setWebhook
+## After Cursor deploy: setWebhook
 
 Replace `WEBHOOK_URL` with the hosted URL from the deploy (path `/v1/channels/telegram/webhook`). Run this **on your machine**, using env vars — not in git:
 

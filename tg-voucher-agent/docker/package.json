@@ -1,0 +1,9 @@
+{
+  "name": "marlin-voucher-bot",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "pdfkit": "^0.17.2",
+    "tsx": "^4.21.0"
+  }
+}

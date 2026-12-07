@@ -1,0 +1,17 @@
+node_modules
+.env
+.env.*
+!.env.example
+.agent-serve
+memory
+.git
+evals
+bot/tools
+bot/channels
+bot/hooks
+bot/skills
+bot/subagents
+bot/mcp-connections
+bot/sandbox
+bot/agent.ts
+bot/instructions.md

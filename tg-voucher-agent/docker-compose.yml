@@ -8,6 +8,7 @@ services:
       MODE: poll
       PORT: "8080"
       STATE_PATH: /data/kv.json
+      COUNTER_PATH: /data/vouchers.sqlite
     ports:
       - "8080:8080"
     volumes:

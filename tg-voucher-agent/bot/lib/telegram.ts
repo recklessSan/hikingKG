@@ -14,7 +14,8 @@ export type Outbound =
       type: "document";
       chatId: number;
       filename: string;
-      html: string;
+      bytes: Uint8Array;
+      mimeType: string;
       caption: string;
     }
   | { type: "answerCallback"; callbackQueryId: string };
@@ -63,7 +64,11 @@ export async function deliver(actions: Outbound[]): Promise<{ sent: number; skip
       const form = new FormData();
       form.set("chat_id", String(action.chatId));
       form.set("caption", action.caption);
-      form.set("document", new Blob([action.html], { type: "text/html" }), action.filename);
+      form.set(
+        "document",
+        new Blob([action.bytes], { type: action.mimeType }),
+        action.filename,
+      );
       const res = await fetch(apiUrl("sendDocument"), { method: "POST", body: form });
       if (!res.ok) throw new Error(`Telegram sendDocument failed (${res.status})`);
       sent += 1;

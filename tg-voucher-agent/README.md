@@ -20,7 +20,7 @@ docker compose up --build -d
 curl -sS http://127.0.0.1:8080/health
 ```
 
-Then in Telegram: open the bot → `/start` → **New voucher** (or send `/new`). Fill Voucher No., Tour Program, Customer, Hotel, Date, Adults, Price, Total.
+Then in Telegram: open the bot → `/start` → **New voucher** (or send `/new`). Pick the tour, date on the calendar, and Adult/Child/Infant counts and prices. The PDF is sent as soon as the last field is filled (no preview). Voucher No. is assigned automatically.
 
 Logs: `docker logs -f marlin-voucher-bot`  
 Stop: `docker compose down`
@@ -66,18 +66,18 @@ curl -sS "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setWebhook" \
 
 Check: `curl -sS "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getWebhookInfo"`
 
-Then open the bot in Telegram, tap **New voucher**, fill the eight fields.
+Then open the bot in Telegram, tap **New voucher**.
 
 ## Wizard fields
 
-1. Voucher No.
-2. Tour Program
-3. Customer
-4. Hotel
-5. Date service
-6. Adults
-7. Price (THB)
-8. Total (THB; button offers price × people)
+1. Tour Program (buttons; Hong Islands plus usual Marlin Krabi trips)
+2. Customer
+3. Hotel
+4. Date service (calendar)
+5. Passenger categories on the Google Doc: Adult, Child, Infant — toggle which apply, then count and price for each
+6. Total (THB; button offers the sum)
+
+Voucher No. is `{yy}/{n}` from a SQLite counter (`/data/vouchers.sqlite`). After Total the bot sends a PDF that follows the template (Arial/Times, maroon `#642b62`, Marlin logo) — no preview step.
 
 Commands: `/start` `/new` `/cancel` `/help`
 
@@ -92,7 +92,7 @@ cd tg-voucher-agent
 npm install
 npx @grok/agent-sdk@0.7.7 validate --dir .
 npx tsc --noEmit -p .
-npx @grok/agent-sdk@0.7.7 tool call preview_voucher --dir . --input '{"voucherNo":"15/732","tourName":"Hong Islands","touristName":"Anatolii","hotelName":"Green Haven Villas Krabi","serviceDate":"5/12/2026","people":1,"price":"1000","total":"1000"}'
+npx @grok/agent-sdk@0.7.7 tool call preview_voucher --dir . --input '{"voucherNo":"15/732","tourName":"Hong Islands","touristName":"Anatolii","hotelName":"Green Haven Villas Krabi","serviceDate":"5/12/2026","people":1,"price":"1000","children":0,"infants":0,"total":"1000"}'
 npx @grok/agent-sdk@0.7.7 tool call handle_telegram_update --dir . --input "$(cat fixtures/telegram-start.json | python3 -c 'import json,sys; print(json.dumps({"update": json.load(sys.stdin)}))')"
 ```
 

@@ -8,7 +8,9 @@ Staff tap **New voucher**, answer one field at a time, then get the finished rep
 
 This folder is independent of the hikingKG iOS app. Runtime code is plain JavaScript in Telegram’s V8 sandbox. Do **not** import npm packages from `tgcloud/` — only `sdk` and project modules.
 
-**Deploy has not been run.** Serverless is early access. `npx tgcloud push` cannot succeed until BotFather grants access and you log in with a CLI token.
+**Telegram Serverless deploy has not been run.** Serverless is early access. `npx tgcloud push` cannot succeed until BotFather grants access and you log in with a CLI token.
+
+While waiting, the same wizard is hosted as an Agent SDK webhook in `../tg-voucher-agent/`. Do not attach both Serverless and that webhook to the same bot at once.
 
 ## Why not Google Docs itself
 

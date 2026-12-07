@@ -1,0 +1,8 @@
+{
+  "update_id": 1,
+  "message": {
+    "message_id": 1,
+    "chat": { "id": 1, "type": "private" },
+    "text": "/start"
+  }
+}
